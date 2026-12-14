@@ -43,7 +43,12 @@ race_session_keys = {
     "Japanese Grand Prix": 11253, "Miami Sprint": 11275, "Miami Grand Prix": 11280,
     "Canada Sprint": 11286, "Canadian Grand Prix": 11291, "Monaco Grand Prix": 11299,
     "Spanish Grand Prix": 11307, "Austrian Grand Prix": 11315, "Silverstone Sprint": 11321,
-    "British Grand Prix": 11326, "Belgian Grand Prix": 11334,
+    "British Grand Prix": 11326, "Belgian Grand Prix - SPA": 11334, "Hungarian Grand Prix": 11342,
+    "Dutch Sprint": 11348, "Dutch Grand Prix": 11353, "Italian Grand Prix": 11361, "Madrid Grand Prix": 11369,
+    "Azerbaijan Grand Prix": 11377, "Bahrain Grand Prix in Malaysia": 11731, 
+    "Singapore Sprint": 11383, "Singapore Grand Prix": 11388, "Circuit of Americas Grand Prix": 11396, 
+    "Mexican Grand Prix": 11404, "São Paulo Grand Prix": 11412, 
+    "Las Vegas Grand Prix": 11420, "Qatar Grand Prix": 11428, "Abu Dhabi Grand Prix": 11436,
 }
 
 circuit_info = {
