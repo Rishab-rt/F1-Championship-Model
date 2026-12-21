@@ -7,7 +7,7 @@ from sklearn.metrics import mean_absolute_error
 import joblib 
 import logging
 
-#weather
+#OpenMeteo weather
 def get_historical_weather(lat, lon, date_str, cache={}):
     key = (round(float(lat),2), round(float(lon),2), date_str)
     
@@ -42,6 +42,44 @@ def get_historical_weather(lat, lon, date_str, cache={}):
         logging.error(f"Request failed: {e}")
         rain, temp = 0.0, 20.0
 
+    cache[key] = (rain,temp)
+    return rain, temp
 
-    
+
+
+#JolpicaF1Data
+def fetch_season(year):
+    url = f"https://api.jolpi.ca/ergast/f1/{year}/results.json?limit=1000"
+
+    response = requests.get(url)
+    data = response.json()
+    race_list = data["MRData"]["RaceTable"]["Races"]
+
+    rows = []
+
+    for race in race_list:
+        date_str = race["date"]
+        lat = race["Circuit"]["Location"]["lat"]
+        lon = race["Circuit"]["Location"]["lat"]
+        rain, temp = get_historical_weather(lat, lon, date_str)
+
+        for result in race["Results"]:
+            rows.append({
+                "season": year,
+                "race_name": race["raceName"],
+                "driver_code": result["Driver"]["code"],
+                "constructor": result["Constructor"]["name"],
+                "grid": result["grid"],
+                "position": result["position"],
+                "status": result["status"],
+                "date": result["date_str"],
+                "rain_mm": rain,
+                "temp_c": temp
+            })
+            return pd.DataFrame(rows)
+
+
+
+
+
     
