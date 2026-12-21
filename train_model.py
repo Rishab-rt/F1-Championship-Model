@@ -60,7 +60,7 @@ def fetch_season(year):
     for race in race_list:
         date_str = race["date"]
         lat = race["Circuit"]["Location"]["lat"]
-        lon = race["Circuit"]["Location"]["lat"]
+        lon = race["Circuit"]["Location"]["long"]
         rain, temp = get_historical_weather(lat, lon, date_str)
 
         for result in race["Results"]:
@@ -72,14 +72,19 @@ def fetch_season(year):
                 "grid": result["grid"],
                 "position": result["position"],
                 "status": result["status"],
-                "date": result["date_str"],
+                "date": date_str,
                 "rain_mm": rain,
                 "temp_c": temp
             })
-            return pd.DataFrame(rows)
+    return pd.DataFrame(rows)
 
 
+#Features
+def add_features(df):
+    df["grid"] = pd.to_numeric(df["grid"], errors="coerce")
+    df["position"] = pd.to_numeric(df["position"], errors="coerce")
 
+    df["rain_mm"] = pd.to_numeric(df["rain_mm"], errors="coerce").fillna(0.0)
+    df["temp_c"] = pd.to_numeric(df["temp_c"], errors="coerce").fillna(20.0)
 
-
-    
+    df = df[(df["status"] == "Finished") | (df["status"].str.match(r"^\+\d+ Laps?$", na=False))].copy()
