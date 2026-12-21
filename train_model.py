@@ -29,4 +29,19 @@ def get_historical_weather(lat, lon, date_str, cache={}):
         "daily": "precipitation_sum,temperature_2m_max",
         "timezone": tz
     }
-}
+
+    try:
+        req = requests.get(url, params=params, timeout=10)
+        req.raise_for_status()
+        data = req.json()
+
+        rain = data["daily"]["precipitation_sum"][0] or 0.0
+        temp = data["daily"]["temperature_2m_max"][0] or 20.0
+
+    except requests.exceptions.RequestException as e:
+        logging.error(f"Request failed: {e}")
+        rain, temp = 0.0, 20.0
+
+
+    
+    
