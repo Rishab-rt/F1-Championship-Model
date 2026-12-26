@@ -98,5 +98,19 @@ def add_features(df):
     )
 
     df["constructor_form"] = df.set_index(["constructor", "date"]).index.map(team_form)
-
     df["constructor_form"] = df["constructor_form"].fillna(df["driver_form"])
+
+    points_map = {
+        1:25, 2:18, 3:15, 4:12, 5:10,
+        6:8, 7:6, 8:4, 9:2, 10:1
+    }
+    
+    df["points_scored"] = df["position"].map(points_map).fillna(0)
+
+    df["cumulative_points"] = (
+        df.groupby(["season", "driver_code"])["points_scored"]
+        .transform(lambda x: x.cumsum().shift(1))
+        .fillna(0)
+    )
+
+    
