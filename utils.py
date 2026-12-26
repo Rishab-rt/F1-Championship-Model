@@ -157,8 +157,13 @@ def sync_results():
 
     race_name_map = {
         "Barcelona Grand Prix": "Spanish Grand Prix",
-        "Belgian Grand Prix": "Belgian Grand Prix - SPA"
+        "Spanish Grand Prix": "Madrid Grand Prix",
+        "Belgian Grand Prix": "Belgian Grand Prix - SPA",
+        "United States Grand Prix": "Circuit of Americas Grand Prix",
+        "Mexico City Grand Prix": "Mexican Grand Prix",
+        "Brazilian Grand Prix": "São Paulo Grand Prix"
     }
+
     sprint_name_map = {
         "Chinese Grand Prix": "China Sprint",
         "Miami Grand Prix": "Miami Sprint",
@@ -209,14 +214,21 @@ def sync_results():
             
         results_url = f"https://api.jolpi.ca/ergast/f1/2026/{round_num}/results.json"
         try:
-            res_data = requests.get(results_url).json()
+            response = requests.get(results_url, timeout=15)
+            response.raise_for_status()
+
+            res_data = response.json()
             race_data = res_data["MRData"]["RaceTable"]["Races"]
-            
+
             if len(race_data) == 0:
+                print(f"No results available for {main_race_name}")
                 continue
-                
+
             race_results = race_data[0]["Results"]
-        except Exception:
+            print(f"Successfully fetched {main_race_name}")
+
+        except Exception as e:
+            print(f"Failed to fetch {main_race_name}: {e}")
             continue
 
         for entry in race_results:
