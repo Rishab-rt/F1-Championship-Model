@@ -173,3 +173,13 @@ model = XGBRegressor(
 
 model.fit(X_train, y_train, sample_weight=w_train)
 
+y_pred = model.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print(f"MAE: {mae:.3f} positions")
+
+
+
+joblib.dump(model, "f1_model.pkl")
+print("Model saved to f1_model.pkl")
+model = joblib.load("f1_model.pkl")
+
