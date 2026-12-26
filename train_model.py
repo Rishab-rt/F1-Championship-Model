@@ -124,3 +124,41 @@ def add_features(df):
         "grid", "position", "driver_form",
         "constructor_form", "circuit_avg"
     ])
+
+    return df
+
+season_weights = {
+    2023: 0.5,
+    2024: 1,
+    2025: 2,
+    2026: 5,
+    2027: 7
+}
+
+all_seasons = []
+    
+for year, weight in season_weights.items():
+    print(f"Fetching {year}...")
+    df = fetch_season(year)
+    df["weight"] = weight
+    all_seasons.append(df)
+
+df_all = pd.concat(all_seasons, ignore_index=True)
+df_all = add_features(df_all)
+print(f"Rows after feature engineering: {len(df_all)}")
+
+
+X = df_all[[
+    "grid",
+    "driver_form",
+    "constructor_form",
+    "cumulative_points",
+    "circuit_avg",
+    "rain_mm",
+    "temp_c"
+]]
+
+y = df_all["position"]
+weights = df_all["weight"]
+
+
