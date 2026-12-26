@@ -139,112 +139,67 @@ def get_meeting_key(session_key):
     return r[0]["meeting_key"]
 
 def sync_results():
-    print("Fetching official final classifications...")
-    Result.query.delete()
-    db.session.commit()
-    
-    schedule_url = "https://api.jolpi.ca/ergast/f1/2026.json"
-    try:
-        schedule_res = requests.get(schedule_url).json()
-        races_list = schedule_res["MRData"]["RaceTable"]["Races"]
-    except Exception as e:
-        print(f"Could not fetch 2026 schedule: {e}")
-        return
+    print("Fetching official race results...")
 
-    for driver in Driver.query.all():
-        driver.points = 0
-    db.session.commit()
+    for race_name in races:
 
-    race_name_map = {
-        "Barcelona Grand Prix": "Spanish Grand Prix",
-        "Spanish Grand Prix": "Madrid Grand Prix",
-        "Belgian Grand Prix": "Belgian Grand Prix - SPA",
-        "United States Grand Prix": "Circuit of Americas Grand Prix",
-        "Mexico City Grand Prix": "Mexican Grand Prix",
-        "Brazilian Grand Prix": "São Paulo Grand Prix"
-    }
+        session_key = race_session_keys.get(race_name)
 
-    sprint_name_map = {
-        "Chinese Grand Prix": "China Sprint",
-        "Miami Grand Prix": "Miami Sprint",
-        "Canadian Grand Prix": "Canada Sprint",
-        "British Grand Prix": "Silverstone Sprint",
-        "Dutch Grand Prix": "Dutch Sprint",
-        "Singapore Grand Prix": "Singapore Sprint"
-    }
-    
-    driver_name_map = {
-        "Pérez": "Perez",
-        "Hülkenberg": "Hulkenberg",
-        "Lindblad": "Linblad"
-    }
-
-    for race in races_list:
+        if not session_key:
+            continue
 
         time.sleep(0.5)
 
-        round_num = race["round"]
-        raw_race_name = race["raceName"]
-        main_race_name = race_name_map.get(raw_race_name, raw_race_name)
-        
-        # --- FETCH SPRINT ---
-        sprint_url = f"https://api.jolpi.ca/ergast/f1/2026/{round_num}/sprint.json"
+        url = "https://api.openf1.org/v1/session_result"
+
         try:
-            sprint_res = requests.get(sprint_url).json()
-            sprint_data = sprint_res["MRData"]["RaceTable"]["Races"]
-            
-            if len(sprint_data) > 0:
-                sprint_results = sprint_data[0]["SprintResults"]
-                sprint_name = sprint_name_map.get(raw_race_name, f"{main_race_name} Sprint")
-                
-                for entry in sprint_results:
-                    raw_driver_name = entry["Driver"]["familyName"]
-                    mapped_driver_name = driver_name_map.get(raw_driver_name, raw_driver_name)
-                    
-                    local_driver = Driver.query.filter(Driver.name.like(f"%{mapped_driver_name}%")).first()
-                    if local_driver:
-                        db.session.add(Result(
-                            driver_id=local_driver.id,
-                            race_name=sprint_name,
-                            position=int(entry["position"]),
-                            source="api"
-                        ))
-        except Exception:
-            pass 
-            
-        results_url = f"https://api.jolpi.ca/ergast/f1/2026/{round_num}/results.json"
-        try:
-            response = requests.get(results_url, timeout=15)
+            response = requests.get(
+                url,
+                params={"session_key": session_key},
+                timeout=15
+            )
             response.raise_for_status()
+            results = response.json()
 
-            res_data = response.json()
-            race_data = res_data["MRData"]["RaceTable"]["Races"]
-
-            if len(race_data) == 0:
-                print(f"No results available for {main_race_name}")
+            if not results or not isinstance(results, list):
+                print(f"No results available for {race_name}")
                 continue
 
-            race_results = race_data[0]["Results"]
-            print(f"Successfully fetched {main_race_name}")
+            new_results = []
 
-        except Exception as e:
-            print(f"Failed to fetch {main_race_name}: {e}")
-            continue
+            for entry in results:
+                name = driver_number_to_name.get(
+                    entry["driver_number"]
+                )
+                position = entry.get("position")
 
-        for entry in race_results:
-            raw_driver_name = entry["Driver"]["familyName"]
-            mapped_driver_name = driver_name_map.get(raw_driver_name, raw_driver_name)
-            
-            local_driver = Driver.query.filter(Driver.name.like(f"%{mapped_driver_name}%")).first()
-            if local_driver:
-                db.session.add(Result(
-                    driver_id=local_driver.id,
-                    race_name=main_race_name,
-                    position=int(entry["position"]),
+                if position is None:
+                    continue
+
+                driver = Driver.query.filter_by(name=name).first()
+
+                if not driver:
+                    raise ValueError(f"Unknown driver: {name}")
+
+                new_results.append(Result(
+                    driver_id=driver.id,
+                    race_name=race_name,
+                    position=int(position),
                     source="api"
                 ))
 
-        db.session.commit()
-        
+            if not new_results:
+                continue
+
+            Result.query.filter_by(race_name=race_name).delete()
+            db.session.add_all(new_results)
+            db.session.commit()
+
+            print(f"Successfully synced {race_name}")
+
+        except Exception as e:
+            db.session.rollback()
+            print(f"Failed to sync {race_name}: {e}")
+
     recalculate_all_points()
     print("Local standings synchronized!")

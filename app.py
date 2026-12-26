@@ -35,8 +35,8 @@ if __name__ == "__main__":
                 print("Drivers loaded.")
                 
             try:
-                init_race_index()
                 sync_results()
+                init_race_index()
                 print("Initial sync complete on boot.")
             except Exception as e:
                 print(f"Sync failed: {e}")
