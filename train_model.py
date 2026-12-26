@@ -113,4 +113,14 @@ def add_features(df):
         .fillna(0)
     )
 
-    
+    df["circuit_avg"] = (
+        df.groupby(["driver_code", "race_name"])["position"]
+        .transform(lambda x: x.shift(1).rolling(3, min_periods=1).mean())
+    )
+
+    df["circuit_avg"] = df["circuit_avg"].fillna(df["driver_form"])
+
+    df = df.dropna(subset=[
+        "grid", "position", "driver_form",
+        "constructor_form", "circuit_avg"
+    ])
