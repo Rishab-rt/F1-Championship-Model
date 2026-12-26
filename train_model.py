@@ -88,3 +88,15 @@ def add_features(df):
     df["temp_c"] = pd.to_numeric(df["temp_c"], errors="coerce").fillna(20.0)
 
     df = df[(df["status"] == "Finished") | (df["status"].str.match(r"^\+\d+ Laps?$", na=False))].copy()
+
+    df = df.sort_values(["driver_code", "season"])
+    df["driver_form"] = df.groupby("driver_code")["position"].transform(lambda x: x.shift(1).rolling(3,min_periods=1).mean())
+
+    team_avg = df.groupby(["constructor", "date"])["position"].mean()
+    team_form = team_avg.groupby("constructor").transform(
+        lambda x: x.shift(1).rolling(3, min_periods = 1).mean()
+    )
+
+    df["constructor_form"] = df.set_index(["constructor", "date"]).index.map(team_form)
+
+    df["constructor_form"] = df["constructor_form"].fillna(df["driver_form"])
