@@ -161,4 +161,15 @@ X = df_all[[
 y = df_all["position"]
 weights = df_all["weight"]
 
+X_train, X_test, y_train, y_test, w_train, w_test = train_test_split(
+    X, y, weights, test_size=0.2, random_state=42
+)
+
+model = XGBRegressor(
+    n_estimators=400,
+    learning_rate=0.1,
+    max_depth=4
+)
+
+model.fit(X_train, y_train, sample_weight=w_train)
 
