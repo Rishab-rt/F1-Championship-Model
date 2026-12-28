@@ -171,20 +171,34 @@ def sync_results():
                 name = driver_number_to_name.get(
                     entry["driver_number"]
                 )
-                position = entry.get("position")
+                position = entry.get("position") or 0
 
-                if position is None:
-                    continue
+                if entry.get("dsq"):
+                    status = "DSQ"
+                    position = 0
+                elif entry.get("dns"):
+                    status = "DNS"
+                    position = 0
+                elif entry.get("dnf"):
+                    status = "DNF"
+                    position = 0
+                elif position == 0:
+                    status = "UNKNOWN"
+                else:
+                    status = "CLASSIFIED"
 
                 driver = Driver.query.filter_by(name=name).first()
 
                 if not driver:
-                    raise ValueError(f"Unknown driver: {name}")
-
+                    raise ValueError(
+                        f"Unknown driver number: {entry['driver_number']}"
+                    )
+                
                 new_results.append(Result(
                     driver_id=driver.id,
                     race_name=race_name,
                     position=int(position),
+                    status = status,
                     source="api"
                 ))
 
