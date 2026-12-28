@@ -6,6 +6,8 @@ from datetime import date as date_type, datetime
 from extensions import db
 from models import Driver, Result
 from data import *
+import json
+from pathlib import Path
 
 def recalculate_all_points():
     db.session.query(Driver).update({Driver.points: 0})
@@ -138,35 +140,56 @@ def get_meeting_key(session_key):
     r = requests.get(f"https://api.openf1.org/v1/sessions?session_key={session_key}", timeout=10).json()
     return r[0]["meeting_key"]
 
-def sync_results():
+def get_cached_results(session_key, force_refresh=False):
+    cache_dir = Path(__file__).parent / "cache" / "race_results"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    cache_file = cache_dir / f"{session_key}.json"
+
+    if cache_file.exists() and not force_refresh:
+        try:
+            with open(cache_file, "r") as f:
+                results = json.load(f)
+
+            if isinstance(results, list) and results:
+                print(f"Loaded {session_key} from cache")
+                return results
+
+        except (OSError, ValueError):
+            pass
+
+    time.sleep(0.5)
+
+    response = requests.get(
+        "https://api.openf1.org/v1/session_result",
+        params={"session_key": session_key},
+        timeout=15
+    )
+
+    response.raise_for_status()
+    results = response.json()
+
+    if isinstance(results, list) and results:
+        with open(cache_file, "w") as f:
+            json.dump(results, f)
+
+    return results
+
+def sync_results(force_refresh=False):
     print("Fetching official race results...")
+    drivers_by_name = {
+        driver.name: driver for driver in Driver.query.all()
+        }
+    
+
 
     for race_name in races:
-
         session_key = race_session_keys.get(race_name)
-
         if not session_key:
             continue
-
-        time.sleep(0.5)
-
-        url = "https://api.openf1.org/v1/session_result"
-
         try:
-            response = requests.get(
-                url,
-                params={"session_key": session_key},
-                timeout=15
-            )
-            response.raise_for_status()
-            results = response.json()
-
-            if not results or not isinstance(results, list):
-                print(f"No results available for {race_name}")
-                continue
-
+            results = get_cached_results(session_key, force_refresh)
             new_results = []
-
             for entry in results:
                 name = driver_number_to_name.get(
                     entry["driver_number"]
@@ -187,7 +210,7 @@ def sync_results():
                 else:
                     status = "CLASSIFIED"
 
-                driver = Driver.query.filter_by(name=name).first()
+                driver = drivers_by_name.get(name)
 
                 if not driver:
                     raise ValueError(

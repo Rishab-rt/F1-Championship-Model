@@ -14,6 +14,12 @@ model = joblib.load("f1_model.pkl")
 
 current_race_index = 0
 
+@main.before_request
+def init_race_index():
+    global current_race_index
+    current_race_index = Result.query.with_entities(
+        Result.race_name
+    ).distinct().count()
 def init_race_index():
     global current_race_index
     current_race_index = Result.query.with_entities(Result.race_name).distinct().count()
