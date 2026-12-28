@@ -155,8 +155,12 @@ def stats():
         timeline[driver.name] = race_points
 
     heatmap = {}
+
     for driver in sorted_drivers:
-        heatmap[driver.name] = [results_lookup.get((driver.id, race_name)).position if results_lookup.get((driver.id, race_name)) else 0 for race_name in races[:current_race_index]]
+        heatmap[driver.name] = [
+            results_lookup.get((driver.id, race_name))
+            for race_name in races[:current_race_index]
+        ]
 
     teams = {}
     for driver in sorted_drivers:

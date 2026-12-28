@@ -30,8 +30,14 @@
                 {% for driver in all_drivers %}
                 <tr>
                     <td class="heatmap-driver-name">{{ driver.name }}</td>
-                    {% for pos in heatmap[driver.name] %}
+            
+                    {% for result in heatmap[driver.name] %}
+            
+                    {% set pos = result.position if result else 0 %}
+                    {% set status = result.status if result else 'UNKNOWN' %}
+            
                     <td class="heatmap-cell" style="background: {{
+                        '#444444' if status in ['DNF', 'DNS', 'DSQ'] or pos == 0 else
                         '#1a6b1a' if pos == 1 else
                         '#2d8c2d' if pos == 2 else
                         '#3aab3a' if pos == 3 else
@@ -39,10 +45,17 @@
                         '#a8d5a8' if pos <= 8 else
                         '#d4a843' if pos <= 12 else
                         '#c0392b' if pos <= 16 else
-                        '#7b241c' if pos > 16 else
-                        '#1a1a1a'
-                    }}; color: {{ '#ffffff' if pos > 0 else '#444444' }};">
-                        {{ pos if pos > 0 else '-' }}
+                        '#7b241c'
+                    }}; color: white;">
+            
+                        {% if status in ['DNF', 'DNS', 'DSQ'] %}
+                            {{ status }}
+                        {% elif pos > 0 %}
+                            {{ pos }}
+                        {% else %}
+                            -
+                        {% endif %}
+            
                     </td>
                     {% endfor %}
                 </tr>

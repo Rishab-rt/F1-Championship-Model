@@ -14,3 +14,4 @@ class Result(db.Model):
     position = db.Column(db.Integer, nullable=False)
     
     driver = db.relationship('Driver', backref=db.backref('results', lazy=True))
+    status = db.Column(db.String(20), default="CLASSIFIED")
