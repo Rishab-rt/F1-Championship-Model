@@ -15,10 +15,11 @@ driver_to_team = {
     "Sainz": "Williams", "Albon": "Williams",
     "Alonso": "Aston Martin", "Stroll": "Aston Martin",
     "Ocon": "Haas", "Bearman": "Haas",
-    "Linblad": "Vcarb", "Lawson": "Vcarb",
+    "Linblad": "Vcarb", "Lawson": "Vcarb", "Tsunoda": "Vcarb",
     "Hulkenberg": "Audi", "Bortoleto": "Audi",
     "Gasly": "Alpine", "Colapinto": "Alpine",
-    "Perez":"Cadillac","Bottas":"Cadillac"
+    "Perez":"Cadillac","Bottas":"Cadillac",
+    "Hirakawa": "Haas", "Camara": "Haas",
 }
 
 driver_codes = {
@@ -27,7 +28,7 @@ driver_codes = {
     "Sainz": "SAI", "Albon": "ALB", "Alonso": "ALO", "Stroll": "STR",
     "Ocon": "OCO", "Bearman": "BEA", "Linblad": "LIN", "Lawson": "LAW",
     "Hulkenberg": "HUL", "Bortoleto": "BOR", "Gasly": "GAS", "Colapinto": "COL",
-    "Perez": "PER", "Bottas": "BOT"
+    "Perez": "PER", "Bottas": "BOT", "Tsunoda": "TSU", "Hirakawa": "HIR", "Camara": "CAM",
 }
 
 driver_number_to_name = {
@@ -36,7 +37,7 @@ driver_number_to_name = {
     27: "Hulkenberg", 30: "Lawson", 31: "Ocon", 41: "Bearman",
     43: "Colapinto", 44: "Hamilton", 63: "Russell", 81: "Piastri",
     87: "Linblad", 14: "Alonso", 18: "Stroll", 11: "Perez",
-    77: "Bottas", 55: "Sainz",
+    77: "Bottas", 55: "Sainz", 22: "Tsunoda", 50: "Hirakawa", 51: "Camara",
 }
 
 race_session_keys = {
