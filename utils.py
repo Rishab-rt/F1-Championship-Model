@@ -8,19 +8,38 @@ from models import Driver, Result
 from data import *
 import json
 from pathlib import Path
+from sqlalchemy import insert, update
 
 def recalculate_all_points():
-    db.session.query(Driver).update({Driver.points: 0})
-    all_results = Result.query.all()
-    for result in all_results:
-        race_name = result.race_name
-        if ("Sprint" in race_name):
-            points_scale = [8, 7, 6, 5, 4, 3, 2, 1]
+    points = {
+        driver_id: 0
+        for (driver_id,) in db.session.query(Driver.id).all()
+    }
+
+    results = db.session.query(
+        Result.driver_id,
+        Result.race_name,
+        Result.position
+    ).all()
+
+    for driver_id, race_name, position in results:
+
+        if "Sprint" in race_name:
+            scale = [8, 7, 6, 5, 4, 3, 2, 1]
         else:
-            points_scale =[25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
-        
-        if 1 <= result.position <= len(points_scale):
-            result.driver.points += points_scale[result.position - 1]
+            scale = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+
+        if 1 <= position <= len(scale):
+            points[driver_id] += scale[position - 1]
+
+    updates = [
+        {"id": driver_id, "points": total}
+        for driver_id, total in points.items()
+    ]
+
+    if updates:
+        db.session.execute(update(Driver), updates)
+
     db.session.commit()
 
 def get_medal_index(index):
@@ -177,11 +196,12 @@ def get_cached_results(session_key, force_refresh=False):
 
 def sync_results(force_refresh=False):
     print("Fetching official race results...")
-    drivers_by_name = {
-        driver.name: driver for driver in Driver.query.all()
-        }
+    drivers_by_name = dict(
+        db.session.query(Driver.name, Driver.id).all()
+        )
     
-
+    all_results = []
+    synced_races = []
 
     for race_name in races:
         session_key = race_session_keys.get(race_name)
@@ -210,27 +230,27 @@ def sync_results(force_refresh=False):
                 else:
                     status = "CLASSIFIED"
 
-                driver = drivers_by_name.get(name)
+                driver_id = drivers_by_name.get(name)
 
-                if not driver:
+                if not driver_id:
                     raise ValueError(
                         f"Unknown driver number: {entry['driver_number']}"
                     )
                 
-                new_results.append(Result(
-                    driver_id=driver.id,
-                    race_name=race_name,
-                    position=int(position),
-                    status = status,
-                    source="api"
-                ))
+                new_results.append({
+                    "driver_id": driver_id,
+                    "race_name": race_name,
+                    "position": int(position),
+                    "status": status,
+                    "source": "api"
+                })
+                
 
             if not new_results:
                 continue
 
-            Result.query.filter_by(race_name=race_name).delete()
-            db.session.add_all(new_results)
-            db.session.commit()
+            all_results.extend(new_results)
+            synced_races.append(race_name)  
 
             print(f"Successfully synced {race_name}")
 
@@ -238,5 +258,17 @@ def sync_results(force_refresh=False):
             db.session.rollback()
             print(f"Failed to sync {race_name}: {e}")
 
-    recalculate_all_points()
+    try:
+        if synced_races:
+            Result.query.filter(
+                Result.race_name.in_(synced_races)
+                ).delete(synchronize_session=False)
+            
+            db.session.execute(insert(Result),all_results)
+        recalculate_all_points()
+    except Exception:
+        db.session.rollback()
+        raise
+
+
     print("Local standings synchronized!")
