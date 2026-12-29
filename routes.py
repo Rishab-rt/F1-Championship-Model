@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, flash, render_template, request, redirect, url_for
 import random
 import numpy as np
 import joblib
@@ -15,11 +15,6 @@ model = joblib.load("f1_model.pkl")
 current_race_index = 0
 
 @main.before_request
-def init_race_index():
-    global current_race_index
-    current_race_index = Result.query.with_entities(
-        Result.race_name
-    ).distinct().count()
 def init_race_index():
     global current_race_index
     current_race_index = Result.query.with_entities(Result.race_name).distinct().count()
@@ -283,6 +278,8 @@ def predictions():
 
 @main.route("/raceprediction")
 def raceprediction():
+    if current_race_index >= len(races):
+        return redirect(url_for("main.index"))
     drivers = Driver.query.all()
     sorted_drivers = sorted(drivers, key=lambda d: d.points, reverse=True)
     race = races[current_race_index]
