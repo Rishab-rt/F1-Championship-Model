@@ -10,6 +10,28 @@ import json
 from pathlib import Path
 from sqlalchemy import insert, update
 
+def get_driver_form(driver_id, current_race_index):
+    completed_races = [
+        race for race in races[:current_race_index]
+        if "Sprint" not in race
+    ]
+
+    results = Result.query.filter(
+        Result.driver_id == driver_id,
+        Result.race_name.in_(completed_races),
+        Result.position > 0,
+        Result.status == "CLASSIFIED"
+    ).all()
+
+    results.sort(
+        key=lambda r: completed_races.index(r.race_name),
+        reverse=True
+    )
+
+    recent_results = results[:3]
+
+    return np.mean([r.position for r in recent_results]) if recent_results else 10.0
+
 def recalculate_all_points():
     points = {
         driver_id: 0

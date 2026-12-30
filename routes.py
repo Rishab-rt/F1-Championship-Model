@@ -8,6 +8,7 @@ from extensions import db
 from models import Driver, Result
 from utils import recalculate_all_points, sync_results, get_race_weather, get_circuit_chaos, get_quali_grid
 from data import *
+from utils import get_driver_form
 
 main = Blueprint('main', __name__)
 model = joblib.load("f1_model.pkl")
@@ -219,8 +220,7 @@ def predictions():
 
     driver_features = {}
     for driver in sorted_drivers:
-        recent_results = Result.query.filter_by(driver_id=driver.id).order_by(Result.id.desc()).limit(current_race_index).all()
-        avg_position = np.mean([r.position for r in recent_results]) if recent_results else 10.0
+        avg_position = get_driver_form(driver.id, current_race_index)
         teammate_avgs = [v["avg"] for k, v in team_avgs.items() if v["team"] == driver.team and k != driver.name]
         constructor_form = np.mean(teammate_avgs) if teammate_avgs else avg_position
         driver_features[driver.name] = {"driver_form": avg_position, "constructor_form": constructor_form, "cumulative_points": driver.points, "circuit_avg": avg_position}
@@ -292,8 +292,7 @@ def raceprediction():
 
     driver_features = {}
     for driver in sorted_drivers:
-        recent_results = Result.query.filter_by(driver_id=driver.id).order_by(Result.id.desc()).limit(current_race_index).all()
-        avg_position = np.mean([r.position for r in recent_results]) if recent_results else 10.0
+        avg_position = get_driver_form(driver.id, current_race_index)
         teammate_avgs = [v["avg"] for k, v in team_avgs.items() if v["team"] == driver.team and k != driver.name]
         
         circuit_results = Result.query.filter_by(driver_id=driver.id, race_name=race).order_by(Result.id.desc()).limit(current_race_index).all()

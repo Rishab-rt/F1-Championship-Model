@@ -89,7 +89,7 @@ def add_features(df):
 
     df = df[(df["status"] == "Finished") | (df["status"].str.match(r"^\+\d+ Laps?$", na=False))].copy()
 
-    df = df.sort_values(["driver_code", "season"])
+    df = df.sort_values(["driver_code", "season", "date"])
     df["driver_form"] = df.groupby("driver_code")["position"].transform(lambda x: x.shift(1).rolling(3,min_periods=1).mean())
 
     team_avg = df.groupby(["constructor", "date"])["position"].mean()
